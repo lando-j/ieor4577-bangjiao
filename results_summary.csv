@@ -1,0 +1,22 @@
+date,method,label,family,dev_recall,paper_recall,gain_vs_ease,ci_lo,ci_hi,show,note
+2026-10-26,Popularity (top 100),Popularity,Baseline,0.1472,0.1668,-0.2079,,,1,README baseline
+2026-10-26,Item-KNN (cosine),Item-KNN,Linear (closed-form),0.2566,0.2848,-0.0985,,,1,
+2026-10-26,EASE lambda=300 (baseline),"EASE
+(baseline)",Linear (closed-form),0.3551,0.3947,0.0,,,1,proposal baseline
+2026-10-26,EASE + popularity discount a=0.1,,Post-processing,0.3569,0.3962,0.0017,0.0003,0.0031,0,alpha chosen on dev
+2026-11-08,EASE + release-year filter,,Post-processing,0.356,,0.0009,,,0,no saved predictions; no CI
+2026-11-08,Mult-VAE (default schedule),"Mult-VAE
+(default)",Neural (VAE),0.3575,0.392,0.0023,-0.0007,0.0056,1,KL capped after 40 epochs
+2026-11-08,EASE + Mult-VAE z-score blend,"EASE +
+Mult-VAE",Ensemble,0.3605,0.4005,0.0054,0.0044,0.0064,1,weight cross-fitted on dev
+2026-11-16,Calibrated re-rank of blend,,Post-processing,0.361,,0.0059,,,0,no saved predictions; +0.0004 vs blend
+2026-11-23,EASE lambda=500 (tuned on val),,Linear (closed-form),0.3549,0.3948,-0.0002,-0.001,0.0006,0,
+2026-11-23,EDLAE,,Linear (closed-form),0.3557,0.3957,0.0006,-0.0006,0.0017,0,
+2026-11-23,DLAE,,Linear (closed-form),0.3514,0.3908,-0.0038,-0.0056,-0.002,0,
+2026-11-23,Mult-VAE (paper KL schedule),"Mult-VAE
+(paper KL)",Neural (VAE),0.3626,0.3971,0.0075,0.0045,0.0105,1,
+2026-11-23,RecVAE (seed 0),RecVAE,Neural (VAE),0.3784,0.4172,0.0232,0.0199,0.0262,1,
+2026-11-23,RecVAE (seed 1),,Neural (VAE),0.3784,0.4167,0.0232,0.0201,0.0265,0,
+2026-11-23,RecVAE + EDLAE top-z blend,"RecVAE +
+EDLAE",Ensemble,0.3828,0.4229,0.0276,0.0247,0.0305,1,weight and normalization chosen on val
+2026-11-23,RecVAE (seed 2),,Neural (VAE),0.3792,0.4180,0.0241,0.0210,0.0272,0,Colab L4; best outer ep 28; vs seed 0 +0.0008 [-0.0017 +0.0033]; 3-seed mean 0.3787 sd 0.0005
