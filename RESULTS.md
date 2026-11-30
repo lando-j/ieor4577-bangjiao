@@ -32,3 +32,6 @@
 | 11-23 21:55 | RecVAE | recvae: hid=600 lat=200 gamma=0.005 drop=0.5 lr=0.0005 enc/dec=3/1 bs=500, best outer ep 34/50, val=0.3570 | 0.3784 | 0.1849 | 0.2631 | 0.0983 | 0.0277 | 3846 | 论文口径 0.4172; 2320s, seed 0 |
 | 11-23 17:19 | recvae+edlae_l300_p0.2 融合 | norm=top-z w_recvae=0.8 (chosen on 5k val users, val=0.3615) | 0.3828 | 0.1888 | 0.2732 | 0.0936 | 0.0226 | 3385 | 论文口径 0.4229; vs EASE-300 +0.0276 [+0.0247, +0.0305] |
 | 11-23 18:38 | RecVAE | recvae_s1: hid=600 lat=200 gamma=0.005 drop=0.5 lr=0.0005 enc/dec=3/1 bs=500, best outer ep 45/50, val=0.3583 | 0.3784 | 0.1843 | 0.2647 | 0.0968 | 0.0246 | 3703 | 论文口径 0.4167; 2479s, seed 1 |
+| 11-30 18:02 | recvae+edlae_l300_p0.2 分桶融合 | top-z; w per history bucket 0.85/0.80/0.70/0.35/0.50 (val 0.3628) | 0.3831 | 0.1901 | 0.2803 | 0.0883 | 0.0162 | 3141 | 论文口径 0.4240; vs EASE-300 +0.0279 [+0.0249, +0.0307] |
+| 11-30 18:05 | LightGBM 重排序(blend top-100) | lambdarank, 25 feats, 114 rounds, trained on 5k val users | 0.3891 | 0.1926 | 0.2979 | 0.1045 | 0.0265 | 3497 | 论文口径 0.4303; vs blend +0.0063 [+0.0043, +0.0085]; vs EASE-300 +0.0340 [+0.0311, +0.0369] |
+| 11-30 18:13 | LightGBM 重排序(blend top-100) + 时间特征 | lambdarank, 39 feats, 71 rounds, trained on 5k val users | 0.3891 | 0.1925 | 0.2939 | 0.1055 | 0.0260 | 3486 | 论文口径 0.4302; vs blend +0.0063 [+0.0043, +0.0084]; vs EASE-300 +0.0339 [+0.0311, +0.0369] |
