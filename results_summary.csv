@@ -21,6 +21,13 @@ Mult-VAE",Ensemble,0.3605,0.4005,0.0054,0.0044,0.0064,1,weight cross-fitted on d
 EDLAE",Ensemble,0.3828,0.4229,0.0276,0.0247,0.0305,1,weight and normalization chosen on val
 2026-11-23,RecVAE (seed 2),,Neural (VAE),0.3792,0.4180,0.0241,0.0210,0.0272,0,Colab L4; best outer ep 28; vs seed 0 +0.0008 [-0.0017 +0.0033]; 3-seed mean 0.3787 sd 0.0005
 2026-11-30,RecVAE + EDLAE bucket-weight blend,,Ensemble,0.3831,0.4240,0.0279,0.0249,0.0307,0,per-history-bucket weights; vs global blend +0.0003 [-0.0004 +0.0011]
-2026-11-30,RecVAE 3-seed avg + EDLAE blend,,Ensemble,0.3864,,0.0313,,,0,no learning; vs single-seed blend +0.0037 [+0.0021 +0.0054]
+2026-11-30,RecVAE 3-seed avg + EDLAE blend,"3 RecVAE seeds\n+ EDLAE",Ensemble,0.3864,0.4273,0.0313,,,1,no learning; vs single-seed blend +0.0037 [+0.0021 +0.0054]
 2026-11-30,LightGBM reranker,"Learned\nreranker",Reranker,0.3891,0.4303,0.0340,0.0311,0.0369,1,lambdarank on blend top-100; 25 feats; trained on 5k val users; vs blend +0.0063 [+0.0043 +0.0085]
 2026-11-30,Reranker + time features,,Reranker,0.3891,0.4302,0.0339,0.0311,0.0369,0,14 era/date features; no gain over reranker without them
+2026-12-02,Masked RecVAE (branch B),,Neural (VAE),0.3810,0.4192,0.0259,0.0226,0.0292,0,20% masking + hidden x2 + dropout 0.5; vs RecVAE seed 0 +0.0026 [+0.0002 +0.0049]; reranker feature no gain
+2026-12-02,RecVAE (seed 3),,Neural (VAE),0.3779,0.4165,,,,0,Colab L4; best outer ep 29
+2026-12-02,RecVAE seed 3 snapshot avg (last 10 epochs),,Neural (VAE),0.3806,0.4195,,,,0,vs best epoch of same seed +0.0028 [+0.0011 +0.0044]
+2026-12-02,RP3beta (branch A),,Graph,0.2937,,,,,0,alpha 0.8 beta 0.6 top-200 neighbors; reranker feature no gain
+2026-12-02,iALS (branch A),,Matrix factorization,0.3502,,,,,0,1024 factors reg 200 alpha 10; reranker feature no gain
+2026-12-02,RecVAE (seed 4),,Neural (VAE),0.3798,0.4185,,,,0,Colab L4; best outer ep 34
+2026-12-02,RecVAE seed 4 snapshot avg (last 10 epochs),,Neural (VAE),0.3817,0.4207,,,,0,vs best epoch of same seed +0.0019 [+0.0003 +0.0037]; 5-seed ensemble no gain (LOG 33)

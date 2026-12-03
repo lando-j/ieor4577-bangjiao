@@ -35,6 +35,8 @@ ap.add_argument("--batch", type=int, default=500)
 ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--max_train", type=int, default=0, help="use only this many training users (smoke tests)")
 ap.add_argument("--resume", action="store_true")
+ap.add_argument("--snapshot", type=int, default=0,
+                help="also average the val/dev scores of the last K outer epochs (snapshot ensemble); 0 = off")
 a = ap.parse_args()
 torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed)
 dev_ = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
@@ -128,6 +130,14 @@ if a.resume and os.path.exists(CKPT):
     rng = np.random.default_rng(a.seed + ck["epoch"])
     print(f"resumed from outer epoch {ck['epoch']} (best val {best[0]:.4f} at {best[2]})", flush=True)
 
+# snapshot ensemble: running sums of the scores of the last K outer epochs. Kept in a separate file (not in the
+# checkpoint) and rewritten after every snapshot epoch, so --resume continues it.
+SNAP = OUT + f"snapacc_{a.tag}.npz"; snap_from = a.epochs - a.snapshot + 1
+acc_v = acc_d = None; n_snap = 0
+if a.snapshot and a.resume and os.path.exists(SNAP):
+    z = np.load(SNAP); acc_v, acc_d, n_snap = z["v"], z["d"], int(z["n"])
+    if n_snap != max(0, start - snap_from): acc_v = acc_d = None; n_snap = 0; print("snapshot sums out of step: restarting them")
+
 t0 = time.time()
 for ep in range(start, a.epochs + 1):
     le = run_epochs(model, opt_enc, a.n_enc, a.dropout)                # encoder passes, dropout 0.5
@@ -138,6 +148,12 @@ for ep in range(start, a.epochs + 1):
     if vr > best[0]: best = (vr, copy.deepcopy(model.state_dict()), ep)
     print(f"ep {ep:3d} enc loss {le[0]:8.2f} (mll {le[1]:7.2f} kl {le[2]:6.2f}) dec loss {ld[0]:8.2f} "
           f"val Recall@20 {vr:.4f}  best {best[0]:.4f}@{best[2]}  ({time.time()-t0:.0f}s)", flush=True)
+    if a.snapshot and ep >= snap_from:
+        sv, sd_ = score(model, Xv_in), score(model, Xdev)
+        acc_v, acc_d = (sv, sd_) if acc_v is None else (acc_v + sv, acc_d + sd_); n_snap += 1; del sv, sd_
+        if not a.max_train: np.savez(SNAP, v=acc_v, d=acc_d, n=n_snap)
+        print(f"    snapshot {n_snap}/{a.snapshot} added (val Recall@20 of the running average "
+              f"{per_user_recall(topk(acc_v, Xv_in), val_lab, val_n).mean():.4f})", flush=True)
     torch.save(dict(model=model.state_dict(), opt_enc=opt_enc.state_dict(), opt_dec=opt_dec.state_dict(), epoch=ep,
                     best_val=best[0], best_state=best[1], best_epoch=best[2], hist=hist, args=vars(a)), CKPT)
 
@@ -148,13 +164,25 @@ r = per_user_recall(top, dev_lab, dev_n)
 hits = np.array([len(set(top[i]) & dev_lab[i]) for i in range(len(dev))])
 paper = (hits / np.minimum(20, dev_n)).mean()
 print(f"dev Recall@20 {r.mean():.4f} (paper-style {paper:.4f})", flush=True)
+snap = {}
+if a.snapshot:   # fixed window (no selection), so its validation number is not optimistic
+    top_s = topk(acc_d, Xdev); r_s = per_user_recall(top_s, dev_lab, dev_n)
+    h_s = np.array([len(set(top_s[i]) & dev_lab[i]) for i in range(len(dev))])
+    snap = dict(snap_k=n_snap, snap_val=float(per_user_recall(topk(acc_v, Xv_in), val_lab, val_n).mean()),
+                snap_dev=float(r_s.mean()), snap_dev_paper=float((h_s / np.minimum(20, dev_n)).mean()))
+    print(f"snapshot average of the last {n_snap} epochs: val {snap['snap_val']:.4f}  dev Recall@20 {snap['snap_dev']:.4f} "
+          f"(paper-style {snap['snap_dev_paper']:.4f})", flush=True)
 if a.max_train: raise SystemExit("smoke run (--max_train): nothing logged or saved")
+if a.snapshot:
+    np.save(OUT + f"valscores_{a.tag}_snap.npy", (acc_v / n_snap).astype(np.float16))
+    np.save(OUT + f"devscores_{a.tag}_snap.npy", (acc_d / n_snap).astype(np.float16))
+    write_preds(top_s, dev, iids, OUT + f"pred_{a.tag}_snap.csv")
 pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.argsort(-pop)] = np.arange(len(pop))
 params = (f"{a.tag}: hid={a.hidden} lat={a.latent} gamma={a.gamma} drop={a.dropout} lr={a.lr} enc/dec={a.n_enc}/{a.n_dec} "
           f"bs={a.batch}, best outer ep {best[2]}/{a.epochs}, val={best[0]:.4f}" + (f", max_train={a.max_train}" if a.max_train else ""))
 log("RecVAE", params, r.mean(), hits.mean() / K, bins(top, dev, lab, rank), len(np.unique(top)),
     f"论文口径 {paper:.4f}; {time.time()-t0:.0f}s, seed {a.seed}")
-json.dump(dict(args=vars(a), hist=hist, best_epoch=best[2], best_val=best[0], dev_recall=float(r.mean()), dev_paper=float(paper)),
+json.dump(dict(args=vars(a), hist=hist, best_epoch=best[2], best_val=best[0], dev_recall=float(r.mean()), dev_paper=float(paper), **snap),
           open(OUT + a.tag + ".json", "w"), indent=1)
 write_preds(top, dev, iids, OUT + f"pred_{a.tag}.csv")
 np.save(OUT + f"devscores_{a.tag}.npy", Sd.astype(np.float16))
