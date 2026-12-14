@@ -1,0 +1,9 @@
+idea,gain,ci_lo,ci_hi,where,log
+Weight users by 1/n in the reranker,-0.0043,-0.0069,-0.0016,validation OOF,27
+Early-stop the reranker on course recall,0.0018,-0.0006,0.0045,validation OOF,27
+Candidate-list consistency + RecVAE re-scoring,0.0005,-0.0016,0.0025,validation OOF,28
+RP3beta + iALS as reranker features,0.0004,-0.0020,0.0026,validation OOF,32
+Masked-training RecVAE as a feature,0.0002,-0.0018,0.0024,validation OOF,30
+Test-time inference (semi-amortized),0.0003,-0.0015,0.0021,validation OOF,29
+5 seeds + snapshots + masked in the blend,0.0005,-0.0009,0.0019,validation,33
+Per-history-group blend weights (dev),0.0003,-0.0004,0.0011,dev,23

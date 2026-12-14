@@ -8,3 +8,8 @@ ONEPAGER_DRAFT.md
 .DS_Store
 PROPOSAL_EMAIL.txt
 REPORT_*.txt
+demo/node_modules/
+demo/*.mp4
+demo/*.mov
+demo/*.pptx
+demo/~$*
