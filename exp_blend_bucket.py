@@ -73,7 +73,7 @@ P = la.inv(G, overwrite_a=True, check_finite=False); Bm = P / (-np.diag(P))[None
 r0 = per_user_recall(topk(np.asarray(Xd @ Bm, dtype=np.float32), Xd), dev_lab, dev_n); del Bm
 m, lo, hi = paired_bootstrap(rb, r0); print(f"  bucket blend vs EASE-300 {m:+.4f} [95% CI {lo:+.4f}, {hi:+.4f}]")
 pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.argsort(-pop)] = np.arange(len(pop))
-log(f"{na}+{nb_} 分桶融合", "top-z; w per history bucket " + "/".join(f"{w:.2f}" for w in wb) + f" (val {val_bucket:.4f})",
+log(f"{na}+{nb_} per-bucket blend", "top-z; w per history bucket " + "/".join(f"{w:.2f}" for w in wb) + f" (val {val_bucket:.4f})",
     rb.mean(), hits.mean() / K, bins(top, dev, lab, rank), len(np.unique(top)),
-    f"论文口径 {paper:.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
+    f"paper metric {paper:.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
 write_preds(top, dev, iids, f"runs/pred_bucket_{na}_{nb_}.csv")

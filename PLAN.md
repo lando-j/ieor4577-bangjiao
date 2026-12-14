@@ -1,32 +1,32 @@
-# 计划(2026-11-08 记录)
+# Plan (written 2026-11-08)
 
-目标:在 dev 上超过 EASE(0.3551 / 最佳后处理 0.3577),向 Mult-VAE 0.395、RecVAE 0.414 靠拢。
-注意:参考数字来自相似但未必相同的数据,0.414 不一定能复现;现实预期 Mult-VAE 约 0.37-0.40,融合后再 +0.01。
+Goal: beat EASE on dev (0.3551 / best post-processing 0.3577) and move toward Mult-VAE 0.395 and RecVAE 0.414.
+Note: the reference numbers come from similar but not necessarily identical data, so 0.414 may not be reproducible; a realistic expectation is Mult-VAE around 0.37–0.40, plus about 0.01 from blending.
 
-## 已完成
-- 热门基线 0.1472;Item-KNN 0.2566;EASE(λ=300)0.3551
-- 实验 1:热门折扣 / 热门加权正则,最佳 +0.0018(噪声内)
-- 实验 2:时间约束 +0.0009;按历史长度分档的折扣无增益
-- 结论:在 EASE 输出上做后处理已触顶(≈ +0.002),要换模型
+## Done
+- Popularity baseline 0.1472; Item-KNN 0.2566; EASE (λ=300) 0.3551
+- Experiment 1: popularity discount / popularity-weighted regularization, best +0.0018 (within noise)
+- Experiment 2: time constraint +0.0009; per-band popularity discount gives no gain
+- Conclusion: post-processing EASE's output has hit a ceiling (≈ +0.002); a different model is needed
 
-## 下一步(用户已同意)
-1. 安装 PyTorch(venv 内,Mac 用 MPS 加速)
-2. **验证方式**:从 11.6 万训练用户里划出 5,000 人作验证集,用来选轮数 / dropout / β 等超参;dev 只在最后报数,避免对 dev 过拟合
-3. 先搭 Mult-VAE(20205 → 600 → 200 → 600 → 20205,输入 dropout,多项式似然,β 退火到 ≈0.2),再试 Mult-DAE 作对照
-4. 加 RecVAE 的关键改动:复合先验、β 随用户交互数缩放、编码器 / 解码器交替训练
-5. 与 EASE 得分融合(先归一化再加权),用 bootstrap 给出置信区间
+## Next steps (agreed)
+1. Install PyTorch (in the venv; MPS acceleration on the Mac)
+2. **Validation**: split 5,000 of the 116k training users off as a validation set for choosing epochs / dropout / β and other hyperparameters; report dev only at the end, to avoid overfitting dev
+3. Build Mult-VAE first (20205 → 600 → 200 → 600 → 20205, input dropout, multinomial likelihood, β annealed to ≈ 0.2), then try Mult-DAE as a comparison
+4. Add RecVAE's key changes: composite prior, β scaled by each user's interaction count, alternating encoder / decoder training
+5. Blend with EASE scores (normalize first, then weight), with bootstrap confidence intervals
 
-## 待评估
-- references/papers/Week2/ 三篇论文(双塔 / DSSM / ColBERT)是否有帮助,见 NOTES.md
-- 想法 5(用训练用户模拟 dev 的 80/20,训练第二阶段重排序模型)可与上面并行
+## To evaluate
+- Whether the three papers in references/papers/Week2/ (two-tower / DSSM / ColBERT) help; see NOTES.md
+- Idea 5 (simulate dev's 80/20 split on training users and train a second-stage reranker) can run in parallel
 
-## 约束(来自 README)
-- 只能用 interactions.csv 训练,不能用外部数据或预训练向量
-- 评分必须对全目录排序,不能用采样负例
-- 最终成绩是另一批 1 万个未见用户
+## Constraints (from the README)
+- Train only on interactions.csv; no outside data or pretrained embeddings
+- Scoring must rank the full catalog; no sampled negatives
+- The final grade is on a separate set of 10,000 unseen users
 
-## 下一步补充(2026-11-08)
-- RecVAE:论文 references/papers/Week1/RecVAE 2020.pdf,官方代码 https://github.com/ilya-shenbin/RecVAE (尚未阅读)。
-  先读论文和代码,再把复合先验、β 随用户交互数缩放、编码器/解码器交替训练移植到 vae.py。
-- Mult-VAE 对照:按论文设置重跑(200 轮,KL 在 200,000 次更新上线性退火,β 上限 0.2),看是否优于首版。
-- 评估口径:见 NOTES.md。报告时同时给出课程口径和论文口径(metric_check.py)。
+## Additional next steps (2026-11-08)
+- RecVAE: paper at references/papers/Week1/RecVAE 2020.pdf, official code https://github.com/ilya-shenbin/RecVAE (not yet read).
+  Read the paper and code first, then port the composite prior, user-scaled β and alternating encoder/decoder training into vae.py.
+- Mult-VAE check: rerun with the paper's settings (200 epochs, KL annealed linearly over 200,000 updates, β capped at 0.2) to see whether it beats the first version.
+- Metrics: see NOTES.md. Report both the course metric and the paper metric (metric_check.py).

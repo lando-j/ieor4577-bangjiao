@@ -62,6 +62,6 @@ for name, x, y in [(f"{na} vs EASE", ra, r0), (f"{na} vs Mult-VAE", ra, rv), (f"
     m, lo, hi = paired_bootstrap(x, y); print(f"  {name:22s} {m:+.4f} [95% CI {lo:+.4f}, {hi:+.4f}]")
 pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.argsort(-pop)] = np.arange(len(pop))
 m, lo, hi = paired_bootstrap(rb, r0)
-log(f"{na}+{nb_} 融合", f"norm={best[1]} w_{na}={best[2]} (chosen on 5k val users, val={best[0]:.4f})", rb.mean(), hits.mean() / K,
-    bins(top, dev, lab, rank), len(np.unique(top)), f"论文口径 {(hits/np.minimum(20, dev_n)).mean():.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
+log(f"{na}+{nb_} blend", f"norm={best[1]} w_{na}={best[2]} (chosen on 5k val users, val={best[0]:.4f})", rb.mean(), hits.mean() / K,
+    bins(top, dev, lab, rank), len(np.unique(top)), f"paper metric {(hits/np.minimum(20, dev_n)).mean():.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
 write_preds(top, dev, iids, f"runs/pred_blend_{na}_{nb_}.csv")

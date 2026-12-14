@@ -1,120 +1,120 @@
-# 实验笔记
+# Experiment notes
 
-结果表见 [RESULTS.md](RESULTS.md)(脚本自动追加)。运行环境:scratchpad 里的 venv(numpy / scipy / pandas),
-命令 `python <脚本>` 在本目录下执行。
+The results table is [RESULTS.md](RESULTS.md) (rows are appended by the scripts). Environment: a Python venv with
+numpy / scipy / pandas (later also torch and lightgbm); run `python <script>` from this directory.
 
-## 文件
+## Files
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| common.py | 读数据、建稀疏矩阵、top-k、Recall 评估、写预测文件 |
-| log.py | 往 RESULTS.md 追加一行实验结果 |
-| knn.py | Item-KNN(余弦) |
-| ease.py | EASE,扫 λ |
-| diag.py | 诊断分析(按历史长度、热门度分档,日期结构) |
-| exp_debias.py | 实验 1:降低热门偏置 |
-| pred_best_exp1.csv | 当前最佳预测(官方 score.py 复核:见下) |
+| common.py | Load data, build the sparse matrix, top-k, recall evaluation, write prediction files |
+| log.py | Append one experiment row to RESULTS.md |
+| knn.py | Item-KNN (cosine) |
+| ease.py | EASE, sweeping λ |
+| diag.py | Diagnostics (by history length and popularity band; date structure) |
+| exp_debias.py | Experiment 1: reduce popularity bias |
+| pred_best_exp1.csv | Best predictions at the time (checked with the official score.py: see below) |
 
-## 诊断结论(diag.py)
+## Diagnostics (diag.py)
 
-- Recall 上限(完美推荐)0.9156;长历史用户差主要因为标签数多于 20,不是模型问题。
-- 标签电影按热门排名:排名 500 以后占 45%,EASE 命中率不到 8%;推荐只覆盖 2,305 部电影。
-- 日期无用:中位数用户所有交互在同一天(批量导入),留出的 20% 是随机抽样,不是时间切分。
-- 标签电影不在训练里的仅 0.05%。
+- Recall ceiling (perfect recommendations) is 0.9156; long-history users score low mainly because they have more than 20 labels, not because of the model.
+- Labels by popularity rank: 45% are ranked beyond 500, where EASE's hit rate is under 8%; recommendations cover only 2,305 movies.
+- Dates are not useful: the median user has all interactions on a single day (bulk import), and the held-out 20% is a random sample, not a time split.
+- Only 0.05% of label movies never appear in training.
 
-## 实验 1:降低热门偏置(2026-10-26)
+## Experiment 1: reduce popularity bias (2026-10-26)
 
-| 做法 | 最佳设置 | Recall@20 |
+| Method | Best setting | Recall@20 |
 |---|---|---|
-| EASE 基线 | λ=300 | 0.3551 |
-| 后处理:score / pop^α | α=0.1 | **0.3569** |
-| 热门加权正则 reg_j = λ + a·pop_j | λ=300, a=0.2 | 0.3561 |
+| EASE baseline | λ=300 | 0.3551 |
+| Post-processing: score / pop^α | α=0.1 | **0.3569** |
+| Popularity-weighted regularization reg_j = λ + a·pop_j | λ=300, a=0.2 | 0.3561 |
 
-结论:
-- 后处理折扣确实把长尾命中率拉了起来(α=0.3 时 2001+ 档命中率从 0.9% 升到 7.1%,覆盖电影数从 2305 升到 4910),
-  但热门档的命中损失更大,总 Recall 只在 α=0.1 时微涨 0.0018,α≥0.2 就下降。
-- 热门加权正则收益更小(+0.0010),且在 a 变大时反而下降。
-- **去热门偏置在这个指标上收益很小**:该数据集上热门本来就是用户真实偏好,压低热门是用头部命中换长尾命中,净收益约为零。
-  上面的诊断里"长尾命中率低"不等于"有大量可回收的 Recall"。
-- 这些提升(+0.001~0.002)可能在噪声范围内(10,000 个用户,Recall 的标准误约 0.002),不应当作确定的改进。
+Conclusions:
+- The post-processing discount does lift long-tail hits (at α=0.3 the hit rate in band 2001+ rises from 0.9% to 7.1%, and coverage from 2,305 to 4,910 movies),
+  but the loss in the popular bands is larger: overall recall rises by only 0.0018 at α=0.1 and falls for α ≥ 0.2.
+- Popularity-weighted regularization gains even less (+0.0010) and falls as a grows.
+- **Debiasing popularity gains very little on this metric**: popularity reflects users' real preferences in this data, so pushing popular movies down trades head hits for tail hits, for a net gain near zero.
+  "Low long-tail hit rate" in the diagnostics does not mean "a lot of recoverable recall".
+- These gains (+0.001 to 0.002) may be within noise (10,000 users, standard error of recall about 0.002) and should not be treated as real improvements.
 
-## 下一步候选
+## Candidate next steps (at the time)
 
-1. Mult-VAE / Mult-DAE:非线性,可能在中档(101-2000)上超过 EASE;需要 PyTorch。
-2. 融合:EASE + KNN(+ 将来的 VAE)按归一化得分加权。
-3. 降低评估噪声:用多个 dev 子集或 bootstrap 给出置信区间后再判断 ±0.002 的差异。
+1. Mult-VAE / Mult-DAE: non-linear, may beat EASE in the middle bands (101–2000); needs PyTorch.
+2. Blending: EASE + KNN (+ a VAE later), weighted on normalized scores.
+3. Reduce evaluation noise: use several dev subsets or a bootstrap to get confidence intervals before judging ±0.002 differences.
 
-## 实验 2:时间约束 + 按历史长度调热门折扣(2026-11-08,exp_time_alpha.py)
+## Experiment 2: time constraint + popularity discount by history length (2026-11-08, exp_time_alpha.py)
 
-**时间约束(电影不能在上映前被评分)**
-- 数据里这个约束是成立的:历史和标签中"上映年份 > 评分年份"的比例都只有 0.04%,超过 1 年的为 0。
-- 过滤掉了约 33% 的(用户, 电影)对,但 EASE 本来就很少推荐这类电影:基线 top-20 中违反约束的只占 0.60%,9.3% 的用户列表里有至少 1 部。
-- Recall 0.3551 -> 0.3560(+0.0009)。margin 越宽松收益越小(+1 年:0.3555,+2 年:0.3552)。
-- 结论:约束是对的,但白捡的提升很小。因为共现信号已经隐含了"这个年代的人看什么"。
+**Time constraint (a movie cannot be rated before its release)**
+- The constraint holds in the data: "release year > rating year" occurs in only 0.04% of histories and labels, and never by more than a year.
+- It filters out about 33% of (user, movie) pairs, but EASE rarely recommends such movies anyway: only 0.60% of the baseline top 20 violate it, and 9.3% of users have at least one in their list.
+- Recall 0.3551 -> 0.3560 (+0.0009). A looser margin gains less (+1 year: 0.3555, +2 years: 0.3552).
+- Conclusion: the constraint is correct, but the free gain is tiny, because co-occurrence already encodes "what people of this era watch".
 
-**按历史长度分档的热门折扣 α**
-- 6 档(历史 4-11 / 12-19 / 20-30 / 31-51 / 52-96 / 97+),每档扫 α ∈ [-0.2, 0.4]。
-- 每一档的最优 α 都在 0 到 0.1 之间,没有"短历史偏热门、长历史偏长尾"的差异。
-  即使 α=-0.2(加强热门)和 α=0.3 的结果差距也呈同样的单峰形状,各档几乎平行。
-- 2 折交叉拟合(一半用户选 α,另一半评估):0.3560,与统一 α=0 完全一样(差 -0.0000 ± 0.0008)。
-- 全局 α=0.1 + 时间约束:0.3577,是目前 dev 上的最高值,但比 α=0.1 单独(0.3569)只多 0.0008,在噪声内。
+**Popularity discount α per history-length band**
+- 6 bands (history 4–11 / 12–19 / 20–30 / 31–51 / 52–96 / 97+), α swept over [-0.2, 0.4] in each.
+- Every band's best α is between 0 and 0.1; there is no "short histories prefer popular, long histories prefer the tail" difference.
+  Even the gap between α=-0.2 (more popularity) and α=0.3 has the same single-peaked shape, with the bands nearly parallel.
+- 2-fold cross-fitting (half the users choose α, the other half evaluate): 0.3560, identical to a uniform α=0 (difference -0.0000 ± 0.0008).
+- Global α=0.1 + time constraint: 0.3577, the best on dev at the time, but only +0.0008 over α=0.1 alone (0.3569), within noise.
 
-**对假设的修正**
-- 我们之前猜"长历史用户标签更长尾,所以该用不同的热门倾斜"。数据不支持:各档的最优 α 一样。
-  长历史用户 Recall 低是标签数多导致的上限问题(见诊断),不是排序策略问题。
-- 到目前为止,在 EASE 这个骨架上做后处理(热门折扣、时间过滤)能带来的总提升约 +0.002,基本触顶。
-  要继续提升,需要换模型本身(非线性 / 融合 / 重排序),而不是调整 EASE 的输出。
+**Revised hypothesis**
+- We had guessed that "long-history users have more long-tail labels, so they need a different popularity tilt". The data does not support this: the best α is the same in every band.
+  Long-history users score low because they have more labels, a ceiling effect (see diagnostics), not a ranking-strategy problem.
+- So far, post-processing on top of EASE (popularity discount, time filter) adds about +0.002 in total, essentially a ceiling.
+  Further gains need a different model (non-linear / blending / reranking), not adjustments to EASE's output.
 
-## 环境备注
-- scratchpad 里的 venv 在新会话里被清空过一次;重建命令:
+## Environment note
+- The venv was wiped once between sessions; to rebuild:
   `python3 -m venv <dir>/venv && <dir>/venv/bin/pip install numpy scipy pandas`
 
-## 论文评估:references/papers/Week2/(2026-11-08)
+## Paper review: references/papers/Week2/ (2026-11-08)
 
-读了双塔论文(Yi et al., RecSys'19)的 1、3、4、5 页(问题设定、批内 softmax + logQ 校正、算法 1-3);
-DSSM 只看了首页,ColBERT 只看了摘要。结论:**对本任务帮助很小,不单独实现。**
+Read pages 1, 3, 4 and 5 of the two-tower paper (Yi et al., RecSys '19: problem setup, in-batch softmax + logQ correction, Algorithms 1–3);
+only the first page of DSSM and the abstract of ColBERT. Conclusion: **of little help for this task; not implemented separately.**
 
-- 双塔论文解决的是"目录巨大、数据流式、不能算全量 softmax"时的采样偏差。本任务目录只有 2 万部且固定,
-  全量 softmax(batch 500 × 20k)很便宜,Mult-VAE 本来就在做;物品频率我们直接数得到,算法 2/3 的流式估计用不上。
-- 它的结构(用户塔 = 对历史的编码,物品塔 = 物品向量,内积打分)≈ Mult-DAE:编码器看历史,解码器是内积。已经被计划覆盖。
-- 可借用的小技巧(并入 VAE 阶段,低成本):对用户和物品向量做 L2 归一化 + 温度 τ(论文称有助于训练和检索质量)。
-- 暂不做:物品塔加类型/标题特征(主要帮长尾,而前面诊断显示长尾对 Recall 贡献有限);DSSM 的字符三元组哈希、
-  ColBERT 的逐 token 晚交互都是文本检索技术,这里没有对应物。
-- 唯一有点启发的是 ColBERT 的"多向量 + max-sim"思想,可对应"一个用户有多种口味"(多兴趣用户表示),
-  但论文没有协同过滤的证据,先放长线。
+- The two-tower paper addresses sampling bias when "the catalog is huge, data is streaming, and a full softmax is impossible". Here the catalog is only 20k movies and fixed,
+  so a full softmax (batch 500 × 20k) is cheap, and Mult-VAE already uses one; item frequencies can be counted directly, so the streaming estimates of Algorithms 2/3 are not needed.
+- Its structure (user tower = encoding of the history, item tower = item vectors, dot-product scoring) ≈ Mult-DAE: the encoder sees the history and the decoder is a dot product. Already covered by the plan.
+- A small trick worth borrowing (in the VAE stage, cheap): L2-normalize user and item vectors and add a temperature τ (the paper reports it helps training and retrieval quality).
+- Not done for now: genre/title features in the item tower (they mainly help the long tail, which the diagnostics show contributes little to recall); DSSM's character-trigram hashing and
+  ColBERT's per-token late interaction are text-retrieval techniques with no counterpart here.
+- The one interesting idea is ColBERT's "multiple vectors + max-sim", which could map to "one user has several tastes" (multi-interest user representations),
+  but the paper offers no collaborative-filtering evidence, so it is a long shot.
 
-## Mult-VAE 为什么没到 0.395?(2026-11-08,读 Week1/Mult-VAE 2018.pdf 后)
+## Why did Mult-VAE not reach 0.395? (2026-11-08, after reading Week1/Mult-VAE 2018.pdf)
 
-**主因:Recall@20 的分母不同(已实测)。**
-- 论文(Liang et al. 2018,RecVAE 沿用)的定义:Recall@R = 命中数 / min(R, |留出集|)。
-- 课程 score.py:命中数 / |留出集|。
-- 20% 的用户留出数超过 20,论文口径下他们的上限是 1,课程口径下只有 20/n,所以同一份预测在论文口径下分数更高。
-- 用 metric_check.py 对现有预测重算:
+**Main cause: a different Recall@20 denominator (measured).**
+- The paper's definition (Liang et al. 2018, also used by RecVAE): Recall@R = hits / min(R, |held-out set|).
+- The course's score.py: hits / |held-out set|.
+- 20% of users have more than 20 held-out movies. Under the paper metric their ceiling is 1, under the course metric only 20/n, so the same predictions score higher under the paper metric.
+- Recomputing existing predictions with metric_check.py:
 
-| 预测 | 课程口径 | 论文口径 min(20,n) |
+| Predictions | Course metric | Paper metric min(20, n) |
 |---|---|---|
-| EASE(α=0.1,pred_best_exp1.csv) | 0.3569 | **0.3962** |
-| Mult-VAE 首版(vae_base) | 0.3575 | **0.3920** |
+| EASE (α=0.1, pred_best_exp1.csv) | 0.3569 | **0.3962** |
+| First Mult-VAE (vae_base) | 0.3575 | **0.3920** |
 
-- 论文口径下我们已经在 0.392-0.396,与论文的 Mult-VAE 0.395 持平。**README 梯子上的 0.395 / 0.414 是论文口径,
-  课程 score.py 的数不能直接和它们比。** 粗略按比例(0.3575/0.3920≈0.91)折算,RecVAE 的 0.414 在课程口径下大约是 0.38(估计,未验证)。
-- 数据规模也对得上:126,677 + 留出的 10,000 = 136,677 = 论文 ML-20M 的用户数。物品数不同(20,720 vs 20,108),
-  交互数也少一些,数据是重建过的,所以不能说完全相同。
+- Under the paper metric we are already at 0.392–0.396, level with the paper's Mult-VAE 0.395. **The 0.395 / 0.414 on the README's ladder are paper-metric numbers;
+  course score.py numbers cannot be compared with them directly.** Scaling roughly (0.3575/0.3920 ≈ 0.91), RecVAE's 0.414 would be about 0.38 in the course metric (estimate, unverified).
+- The data size matches too: 126,677 + 10,000 held back = 136,677 = the number of users in the paper's ML-20M. The item count differs (20,720 vs 20,108)
+  and there are somewhat fewer interactions; the data was rebuilt, so it is not identical.
 
-**次要原因(未验证,逐项可试):**
-1. KL 退火:论文在 200,000 次更新上线性退火,训练 200 轮(每轮约 234 次更新,约 47,000 次更新);我们 40 轮就退火到 0.2,训练 100 轮。
-2. 选轮数的验证集只有 5,000 用户,Recall 标准误约 0.003,我们选的第 50 轮(0.3385)与第 20-100 轮的差异在噪声内;论文用 NDCG@100 选。
-3. 单次运行、单个种子,没有调 dropout / β / 宽度。
-4. 我们的训练集多了 dev 用户 80% 的历史(多约 8%),论文只用训练用户,影响应为正向且很小。
-论文里与我们一致的设置:结构 I→600→200→600→I、tanh、输入 dropout 0.5、Adam、batch 500、VAE 不加 weight decay、输入 L2 归一化。
+**Secondary causes (unverified, each could be tried):**
+1. KL annealing: the paper anneals linearly over 200,000 updates and trains 200 epochs (about 234 updates per epoch, about 47,000 updates); we reached 0.2 in 40 epochs and trained 100.
+2. The validation set used to choose the epoch has only 5,000 users (standard error of recall about 0.003); our chosen epoch 50 (0.3385) is within noise of epochs 20–100; the paper selects on NDCG@100.
+3. A single run with a single seed; no tuning of dropout / β / width.
+4. Our training set also contains the dev users' 80% histories (about 8% more data); the paper uses training users only. The effect should be positive and small.
+Settings that match the paper: architecture I→600→200→600→I, tanh, input dropout 0.5, Adam, batch 500, no weight decay for the VAE, L2-normalized input.
 
-**评估口径的结论:**今后表格同时报告两种口径(课程官方口径为准,论文口径用于对照文献)。
+**Conclusion on metrics:** from now on, tables report both metrics (the official course metric is primary; the paper metric is for comparison with the literature).
 
-## RecVAE 实现要点(2026-11-23,依据官方代码 master 分支 model.py / run.py)
-- 编码器:5 层稠密残差,h_k = LN(swish(W_k h_{k-1} + h_1 + … + h_{k-1})),LayerNorm eps=0.1;输入先 L2 归一化再 dropout 0.5。
-- 解码器:单层线性 latent→items。
-- 复合先验:N(0,I)、旧编码器后验 q_old(z|x)、N(0,e^10 I) 按 [3/20, 3/4, 1/10] 混合;KL 用单个 z 样本的蒙特卡洛估计。
-- KL 权重 = γ·|x_u|(每个用户按输入物品数缩放),官方 ML-20M:γ=0.005,外层 50 轮。
-- 交替训练:每个外层轮次 = 编码器 3 遍(dropout 0.5)→ 旧编码器 ← 当前编码器 → 解码器 1 遍(无 dropout,仍采样 z);两个 Adam,lr 5e-4。
-- 官方用验证 NDCG@100 选轮数;我们用验证用户上的课程口径 Recall@20(与其他模型一致)。官方 README 说明 master 与论文略有不同,我们跟 master。
-- 本机冒烟(MPS,10 万训练用户):外层 1 轮约 38s,2 轮后验证 Recall 0.3075(Mult-VAE 第 5 轮为 0.3126)。
+## RecVAE implementation notes (2026-11-23, following the official code, master branch model.py / run.py)
+- Encoder: 5 dense residual layers, h_k = LN(swish(W_k h_{k-1} + h_1 + … + h_{k-1})), LayerNorm eps=0.1; input L2-normalized, then dropout 0.5.
+- Decoder: a single linear layer, latent → items.
+- Composite prior: N(0, I), the old encoder's posterior q_old(z|x), and N(0, e^10 I), mixed with weights [3/20, 3/4, 1/10]; the KL is a Monte Carlo estimate from one z sample.
+- KL weight = γ·|x_u| (scaled by each user's number of input items); official ML-20M setting: γ=0.005, 50 outer epochs.
+- Alternating training: each outer epoch = 3 encoder passes (dropout 0.5) → old encoder ← current encoder → 1 decoder pass (no dropout, z still sampled); two Adam optimizers, lr 5e-4.
+- The official code selects epochs by validation NDCG@100; we use course-metric Recall@20 on validation users (consistent with the other models). The official README notes that master differs slightly from the paper; we follow master.
+- Local smoke test (MPS, 100k training users): about 38 s per outer epoch; validation recall 0.3075 after 2 epochs (Mult-VAE at epoch 5: 0.3126).

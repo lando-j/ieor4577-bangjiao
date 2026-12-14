@@ -181,7 +181,7 @@ pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.args
 params = (f"{a.tag}: hid={a.hidden} lat={a.latent} gamma={a.gamma} drop={a.dropout} lr={a.lr} enc/dec={a.n_enc}/{a.n_dec} "
           f"bs={a.batch}, best outer ep {best[2]}/{a.epochs}, val={best[0]:.4f}" + (f", max_train={a.max_train}" if a.max_train else ""))
 log("RecVAE", params, r.mean(), hits.mean() / K, bins(top, dev, lab, rank), len(np.unique(top)),
-    f"论文口径 {paper:.4f}; {time.time()-t0:.0f}s, seed {a.seed}")
+    f"paper metric {paper:.4f}; {time.time()-t0:.0f}s, seed {a.seed}")
 json.dump(dict(args=vars(a), hist=hist, best_epoch=best[2], best_val=best[0], dev_recall=float(r.mean()), dev_paper=float(paper), **snap),
           open(OUT + a.tag + ".json", "w"), indent=1)
 write_preds(top, dev, iids, OUT + f"pred_{a.tag}.csv")

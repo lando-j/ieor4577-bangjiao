@@ -68,5 +68,5 @@ for kind in ["EASE", "EDLAE", "DLAE"]:
     print(f"{kind:5s} best on val: lam={best['lam']} p={best['p']} val {best['val']:.4f} | dev {r.mean():.4f} "
           f"(paper-style {paper:.4f}) | vs EASE-300 {m:+.4f} [95% CI {lo:+.4f}, {hi:+.4f}]", flush=True)
     log(kind, f"lam={best['lam']} p={best['p']} (chosen on 5k val users, val={best['val']:.4f})", r.mean(), hits.mean() / K,
-        bins(top, dev, lab, rank), len(np.unique(top)), f"论文口径 {paper:.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
+        bins(top, dev, lab, rank), len(np.unique(top)), f"paper metric {paper:.4f}; vs EASE-300 {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
 print(f"done {time.time()-t0:.0f}s")

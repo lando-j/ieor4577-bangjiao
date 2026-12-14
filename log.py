@@ -4,9 +4,9 @@ import numpy as np
 
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RESULTS.md")
 HEADER = (
-    "# 实验结果(dev 集,Recall@20 / Precision@20,全目录排序)\n\n"
-    "脚本每跑完一个实验自动追加一行。分档命中率 = 标签电影按全局热门排名分档后的命中率。\n\n"
-    "| 时间 | 方法 | 参数 | Recall@20 | Prec@20 | 命中率 101-500 | 501-2000 | 2001+ | 推荐覆盖电影数 | 备注 |\n"
+    "# Experiment results (dev set, Recall@20 / Precision@20, full-catalog ranking)\n\n"
+    "Each experiment script appends one row when it finishes. Bin hit rates = hit rate of label movies grouped by global popularity rank.\n\n"
+    "| Time | Method | Params | Recall@20 | Prec@20 | Hit rate 101-500 | 501-2000 | 2001+ | Distinct recs | Note |\n"
     "|---|---|---|---|---|---|---|---|---|---|\n"
 )
 

@@ -60,8 +60,8 @@ m, lo, hi = paired_bootstrap(cf, R[ws.index(1.0)]); print(f"bootstrap blend vs V
 wb = ws[int(np.argmax(R.mean(1)))]
 for w in sorted({0.0, 1.0, 0.5, wb}):
     top, rc, rp, pr = res[w]
-    log("EASE+VAE 融合" if 0 < w < 1 else ("EASE(融合表基准)" if w == 0 else "VAE(融合表基准)"),
-        f"z-score blend, w_vae={w}, vae={tag}", rc.mean(), pr, bins(top, dev, lab, rank_pop), len(np.unique(top)), f"论文口径 {rp.mean():.4f}")
+    log("EASE+VAE blend" if 0 < w < 1 else ("EASE (blend-table reference)" if w == 0 else "VAE (blend-table reference)"),
+        f"z-score blend, w_vae={w}, vae={tag}", rc.mean(), pr, bins(top, dev, lab, rank_pop), len(np.unique(top)), f"paper metric {rp.mean():.4f}")
 top = res[wb][0]
 write_preds(top, dev, iids, f"runs/pred_fusion_{tag}.csv")
 print("best w", wb, "-> runs/pred_fusion_%s.csv" % tag)

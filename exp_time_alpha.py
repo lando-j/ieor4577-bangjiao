@@ -31,16 +31,16 @@ print(f"items with parsed year: {np.isfinite(iy).mean():.1%}; user years {np.nan
 # sanity: how often does the *given history* / labels violate "release year <= rating year"?
 r, c = Xd.nonzero()
 d_hist = iy[c] - uy[r]
-print("history: 上映年份 - 评分年份  >0 的比例", f"{np.nanmean(d_hist > 0):.2%}", " >1:", f"{np.nanmean(d_hist > 1):.2%}", " >2:", f"{np.nanmean(d_hist > 2):.2%}")
+print("history: release year - rating year, share >0", f"{np.nanmean(d_hist > 0):.2%}", " >1:", f"{np.nanmean(d_hist > 1):.2%}", " >2:", f"{np.nanmean(d_hist > 2):.2%}")
 lr = [(i, j) for i, u in enumerate(dev) for j in lab[u]]
 li = np.array([a for a, _ in lr]); lj = np.array([b for _, b in lr])
 d_lab = iy[lj] - uy[li]
-print("labels:  上映年份 - 评分年份  >0 的比例", f"{np.nanmean(d_lab > 0):.2%}", " >1:", f"{np.nanmean(d_lab > 1):.2%}", " >2:", f"{np.nanmean(d_lab > 2):.2%}")
+print("labels:  release year - rating year, share >0", f"{np.nanmean(d_lab > 0):.2%}", " >1:", f"{np.nanmean(d_lab > 1):.2%}", " >2:", f"{np.nanmean(d_lab > 2):.2%}")
 
 top0 = topk(S0, Xd)
 for m in [0, 1, 2]:
     viol = (iy[top0] > uy[:, None] + m)
-    print(f"基线 top-20 中违反约束(margin={m})的推荐比例: {np.nanmean(viol):.2%}; 至少有 1 部违反的用户占 {viol.any(1).mean():.1%}")
+    print(f"Share of baseline top-20 recs violating the constraint (margin={m}): {np.nanmean(viol):.2%}; users with at least 1 violation {viol.any(1).mean():.1%}")
 
 rec_of = lambda top: np.array([len(set(top[i]) & lab[u]) / n_lab[u] for i, u in enumerate(dev)])
 prec_of = lambda top: np.mean([len(set(top[i]) & lab[u]) for i, u in enumerate(dev)]) / K
@@ -49,7 +49,7 @@ def rep(method, params, top, note=""):
     log(method, params, r, prec_of(top), bins(top, dev, lab, rank), len(np.unique(top)), note)
     return r
 
-rep("EASE", "lam=300 (重算)", top0, "实验2基线")
+rep("EASE", "lam=300 (recomputed)", top0, "experiment 2 baseline")
 
 # ---- (1) time constraint ----
 best_m, best_r, best_mask = None, rec_of(top0).mean(), None
@@ -57,7 +57,7 @@ for m in [0, 1, 2]:
     mask = iy[None, :] > (uy[:, None] + m)
     S = S0.copy(); S[mask] = -np.inf
     top = topk(S, Xd)
-    r = rep("EASE + 时间约束", f"lam=300, 过滤 上映年>评分年+{m}", top, f"过滤了 {np.nanmean(mask):.2%} 的(用户,电影)对")
+    r = rep("EASE + time constraint", f"lam=300, drop release year > rating year+{m}", top, f"filtered {np.nanmean(mask):.2%} of (user, movie) pairs")
     if r > best_r: best_m, best_r, best_mask = m, r, mask
 print("best margin:", best_m)
 mask = best_mask  # None if no help
@@ -73,11 +73,11 @@ for a in alphas:
     if mask is not None: S[mask] = -np.inf
     tops[a] = topk(S, Xd); recs[a] = rec_of(tops[a])
 R = np.stack([recs[a] for a in alphas])      # (alphas, users)
-print("\n全局 α 扫描 (用户平均 Recall):", {a: round(recs[a].mean(), 4) for a in alphas})
-print("按历史长度分档的最优 α(整个 dev,仅供观察):")
+print("\nGlobal α sweep (mean user Recall):", {a: round(recs[a].mean(), 4) for a in alphas})
+print("Best α per history-length bin (all of dev, for inspection only):")
 for b in range(6):
     sel = ub == b
-    print(f"  bin{b} 历史 {int(hl[sel].min())}-{int(hl[sel].max())} ({sel.sum()}人): " + "  ".join(f"{a:+.1f}:{recs[a][sel].mean():.4f}" for a in alphas))
+    print(f"  bin{b} history {int(hl[sel].min())}-{int(hl[sel].max())} ({sel.sum()} users): " + "  ".join(f"{a:+.1f}:{recs[a][sel].mean():.4f}" for a in alphas))
 
 rng = np.random.default_rng(0)
 fold = rng.integers(0, 2, len(dev))
@@ -90,9 +90,9 @@ for f in [0, 1]:
 cf = R[chosen, np.arange(len(dev))]
 base = recs[0.0]
 g_best = max(alphas, key=lambda a: recs[a].mean())
-print(f"\n交叉拟合后的每档 α: Recall = {cf.mean():.4f}  | 全局 α=0: {base.mean():.4f} | 最佳全局 α={g_best}: {recs[g_best].mean():.4f}")
+print(f"\nCross-fitted per-bin α: Recall = {cf.mean():.4f}  | global α=0: {base.mean():.4f} | best global α={g_best}: {recs[g_best].mean():.4f}")
 diff = cf - base
-print(f"相对 α=0 的提升 {diff.mean():+.4f} ± {diff.std()/np.sqrt(len(diff)):.4f} (标准误)")
+print(f"Gain over α=0 {diff.mean():+.4f} ± {diff.std()/np.sqrt(len(diff)):.4f} (SE)")
 comp = np.stack([tops[alphas[chosen[i]]][i] for i in range(len(dev))])
-rep("EASE + 分档热门折扣", f"lam=300, 6 档 α∈{alphas}, 2 折交叉拟合" + ("" if mask is None else f", 含时间约束 m={best_m}"), comp, "每档 α 由另一半用户选出")
+rep("EASE + per-bin popularity discount", f"lam=300, 6 bins α∈{alphas}, 2-fold cross-fit" + ("" if mask is None else f", with time constraint m={best_m}"), comp, "each bin's α chosen on the other half of users")
 np.save("/Users/landojiao/Downloads/ieor4577-student-dataset/experiments/exp2_chosen_alpha_idx.npy", chosen)

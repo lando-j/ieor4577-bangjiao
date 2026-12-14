@@ -154,8 +154,8 @@ Pm = la.inv(G, overwrite_a=True, check_finite=False); Bm = Pm / (-np.diag(Pm))[N
 r0 = per_user_recall(topk(np.asarray(Xd @ Bm, dtype=np.float32), Xd), dev_lab, dev_n); del Bm
 e = paired_bootstrap(rr, r0); print(f"  reranker vs EASE-300 {e[0]:+.4f} [95% CI {e[1]:+.4f}, {e[2]:+.4f}]")
 pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.argsort(-pop)] = np.arange(len(pop))
-log("LightGBM 重排序(blend top-100)" + ("" if "--time" not in sys.argv else " + 时间特征"), f"lambdarank, {len(names)} feats, {n_it} rounds, trained on 5k val users",
+log("LightGBM reranker (blend top-100)" + ("" if "--time" not in sys.argv else " + time features"), f"lambdarank, {len(names)} feats, {n_it} rounds, trained on 5k val users",
     rr.mean(), hits.mean() / K, bins(top, dev, lab, rank), len(np.unique(top)),
-    f"论文口径 {paper:.4f}; vs blend {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]; vs EASE-300 {e[0]:+.4f} [{e[1]:+.4f}, {e[2]:+.4f}]")
+    f"paper metric {paper:.4f}; vs blend {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]; vs EASE-300 {e[0]:+.4f} [{e[1]:+.4f}, {e[2]:+.4f}]")
 TAG = "rerank" if "--time" not in sys.argv else "rerank_time"
 write_preds(top, dev, iids, f"runs/pred_{TAG}.csv"); m.save_model(f"runs/{TAG}_lgb.txt")

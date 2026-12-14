@@ -34,26 +34,26 @@ def report(method, params, S, note=""):
 
 best = (0, None, "")
 # earlier runs (no band stats), recorded for completeness
-log("Popularity", "top100", 0.1472, 0.0796, note="官方基线")
-log("Item-KNN", "cosine, all neighbors, pow=1", 0.2566, 0.1272, note="首轮")
+log("Popularity", "top100", 0.1472, 0.0796, note="official baseline")
+log("Item-KNN", "cosine, all neighbors, pow=1", 0.2566, 0.1272, note="first round")
 
 B = ease_B(300.0)
 S0 = Xd @ B
-r, top = report("EASE", "lam=300", S0, "基线,带分档统计")
+r, top = report("EASE", "lam=300", S0, "baseline, with popularity bins")
 best = (r, top, "EASE lam=300")
 
 # (a) post-hoc popularity discount
 for alpha in [0.1, 0.2, 0.3, 0.5]:
     # scores can be negative, so shift via sign-preserving division
     S = S0 / (pop[None, :] ** alpha)
-    r, top = report("EASE + 热门折扣", f"lam=300, score/pop^{alpha}", S, "后处理")
+    r, top = report("EASE + popularity discount", f"lam=300, score/pop^{alpha}", S, "post-processing")
     if r > best[0]: best = (r, top, f"EASE lam=300 alpha={alpha}")
 del B, S0
 
 # (b) popularity-weighted ridge
 for lam, a in [(100, 0.05), (100, 0.2), (100, 0.5), (300, 0.2), (300, 1.0), (50, 1.0)]:
     B = ease_B(lam + a * pop)
-    r, top = report("EASE 热门加权正则", f"reg_j=lam+a*pop_j, lam={lam}, a={a}", Xd @ B, f"{time.time()-t0:.0f}s")
+    r, top = report("EASE popularity-weighted reg.", f"reg_j=lam+a*pop_j, lam={lam}, a={a}", Xd @ B, f"{time.time()-t0:.0f}s")
     if r > best[0]: best = (r, top, f"lam={lam} a={a}")
 
 write_preds(best[1], dev, iids, OUT + "pred_best_exp1.csv")

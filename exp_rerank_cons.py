@@ -145,7 +145,7 @@ Pm = la.inv(G, overwrite_a=True, check_finite=False); Bm = Pm / (-np.diag(Pm))[N
 re = per_user_recall(topk(np.asarray(Xd @ Bm, dtype=np.float32), Xd), dev_lab, dev_n); del Bm
 e = paired_bootstrap(r1, re); print(f"  vs EASE-300 {e[0]:+.4f} [95% CI {e[1]:+.4f}, {e[2]:+.4f}]")
 pop = np.asarray(X.sum(0)).ravel(); rank = np.empty(len(pop), int); rank[np.argsort(-pop)] = np.arange(len(pop))
-log(f"LightGBM 重排序 {best}", f"lambdarank, {len(nm)} feats, trained on 5k val users", r1.mean(), hits.mean() / K,
+log(f"LightGBM reranker {best}", f"lambdarank, {len(nm)} feats, trained on 5k val users", r1.mean(), hits.mean() / K,
     bins(top, dev, lab, rank), len(np.unique(top)),
-    f"论文口径 {paper:.4f}; vs 现重排序 {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]; vs EASE-300 {e[0]:+.4f} [{e[1]:+.4f}, {e[2]:+.4f}]")
+    f"paper metric {paper:.4f}; vs current reranker {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]; vs EASE-300 {e[0]:+.4f} [{e[1]:+.4f}, {e[2]:+.4f}]")
 write_preds(top, dev, iids, "runs/pred_rerank_cons.csv")
